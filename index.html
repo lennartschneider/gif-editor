@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GIF Editor</title>
+<style>
+/* App-eigenes CSS – design-system.css wird danach geladen und hat bei gemeinsamen Elementen das letzte Wort */
+#app{height:100vh;overflow:auto;display:flex;flex-direction:column;align-items:center}
+.wrap{width:100%;max-width:980px;padding:0 16px 20px;display:flex;flex-direction:column;gap:12px;flex:1}
+#hd{width:100%;max-width:980px;padding:14px 16px 4px;display:flex;align-items:center;gap:12px}
+#hd .t{font-weight:600;font-size:15px;color:var(--ds-text)}
+#hd .f{color:var(--ds-text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#hd .sp{flex:1}
+#drop{flex:1;min-height:320px;border:1.5px dashed var(--ds-line-strong);border-radius:var(--ds-r-card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;transition:background .12s,border-color .12s}
+#drop.over{background:var(--ds-panel2);border-color:var(--ds-accent)}
+#drop h1{margin:0;font-size:20px;font-weight:600}
+#drop p{margin:0;color:var(--ds-text-dim);max-width:460px;line-height:1.55}
+#stage{background:#000;border-radius:var(--ds-r-card);height:min(44vh,420px);min-height:180px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+#stage video,#stage img{max-width:100%;max-height:100%;display:block}
+#banner{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:10px;background:#000c;border-radius:var(--ds-r-pill);padding:4px 6px 4px 14px;color:var(--ds-text)}
+#banner button{background:var(--ds-field)}
+.row{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.play{display:flex;align-items:center;justify-content:center;gap:10px;height:46px;min-width:190px;border-radius:23px;background:var(--ds-field);color:var(--ds-text);font-size:14.5px;font-weight:600}
+.play:hover{background:var(--ds-hover-strong)}
+.chk{display:flex;align-items:center;gap:9px;cursor:pointer;color:var(--ds-text)}
+.chk input{width:16px;height:16px}
+.mut{color:var(--ds-text-dim);font-size:var(--ds-font-small)}
+#tl{width:100%;height:66px;display:block;touch-action:none;cursor:default}
+.cols{display:flex;gap:40px;flex-wrap:wrap}
+.cols>div{flex:1;min-width:300px}
+.cols>div.r{flex:0 0 auto}
+.fr{display:grid;grid-template-columns:110px auto;column-gap:14px;row-gap:5px;align-items:center}
+.cap{font-size:var(--ds-font-label);letter-spacing:.12em;text-transform:uppercase;color:var(--ds-text-faint);font-weight:700}
+.line{display:flex;align-items:center;gap:8px}
+.pill{height:30px;border-radius:15px;background:var(--ds-field);display:inline-flex;align-items:center;justify-content:center;color:var(--ds-text)}
+.fr button,.fr input,.fr select{height:30px;border-radius:15px}
+.fr button{background:var(--ds-field);display:inline-flex;align-items:center;gap:7px;color:var(--ds-text-soft);padding:0 14px}
+.fr button:hover{background:var(--ds-hover-strong);color:var(--ds-text)}
+.fr button.sq{width:46px;padding:0;justify-content:center}
+.fr select{width:190px;padding:0 14px}
+.fr input[type=number]{width:96px;padding:0 14px;-moz-appearance:textfield}
+.fr input[type=number]::-webkit-inner-spin-button{display:none}
+#seglbl{width:76px}
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.f{fill:currentColor;stroke:none}
+.info{display:flex;gap:28px;flex-wrap:wrap;font-size:var(--ds-font-small);color:var(--ds-text-muted)}
+#size.ok{color:var(--ds-success)}#size.big{color:var(--ds-warning)}
+.bar{display:none}.bar.on{display:block;height:10px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btns button{height:34px;padding:0 18px;background:var(--ds-field);color:var(--ds-text)}
+.btns button:hover{background:var(--ds-hover-strong)}
+.btns button.primary{background:var(--ds-primary);color:var(--ds-primary-text)}
+.btns button.primary:hover{background:var(--ds-primary-hover)}
+.btns button:disabled{opacity:.35}
+.note{color:var(--ds-text-faint);font-size:var(--ds-font-small);margin-top:2px}
+.note a{color:var(--ds-text-dim)}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="design-system.css">
+</head>
+<body>
+<div id="app">
+ <header id="hd">
+  <span class="t">Video → GIF</span><span class="f" id="fname"></span><span class="sp"></span>
+  <button id="btnOther" hidden title="Ein anderes Video öffnen. Deine bisherige Auswahl geht dabei verloren.">Anderes Video</button>
+ </header>
+
+ <div class="wrap" id="start">
+  <div id="drop">
+   <h1>Video hierher ziehen</h1>
+   <p>oder eine Datei auswählen. Alles läuft in deinem Browser – dein Video wird nirgendwohin hochgeladen. Am besten funktionieren MP4 (H.264) und WebM.</p>
+   <button class="primary" id="btnPick">Video auswählen</button>
+   <input type="file" id="file" accept="video/*,.mp4,.webm,.mov,.m4v" hidden>
+  </div>
+ </div>
+
+ <div class="wrap" id="ed" hidden>
+  <div id="stage">
+   <video id="vid" playsinline muted preload="auto"></video>
+   <img id="gifprev" alt="GIF-Vorschau" hidden>
+   <div id="banner" hidden><span id="bannerTxt"></span><button id="btnBack">Zurück zum Video</button></div>
+  </div>
+
+  <div class="row">
+   <button class="play" id="btnPlay" title="Spielt das Video ab (Leertaste). Bei „Nur Auswahl“ werden nur die gewählten Abschnitte nacheinander gezeigt – so siehst du, wie der Zusammenschnitt wird."></button>
+   <label class="chk" title="An: spielt nur die gewählten Abschnitte (Vorschau des Zusammenschnitts).&#10;Aus: spielt das ganze Video – praktisch, um Stellen zu finden."><input type="checkbox" id="chkSel" checked>Nur Auswahl abspielen</label>
+   <label class="chk" title="An: die Vorschau läuft in Endlosschleife.&#10;Aus: sie spielt einmal und stoppt.&#10;(Das betrifft nur die Vorschau hier – für das GIF gibt es die Option „Wiederholung“.)"><input type="checkbox" id="chkLoop" checked>Wiedergabe wiederholen</label>
+   <span class="mut" id="timelbl"></span>
+  </div>
+
+  <canvas id="tl" tabindex="0" title="Flächen = Abschnitte, die ins GIF kommen (blau = gerade bearbeitet, grau = die anderen).&#10;Weiße Griffe ziehen = Start/Ende des gewählten Abschnitts.&#10;Auf einen Abschnitt klicken = auswählen. Irgendwo klicken/ziehen = Position ansehen.&#10;Doppelklick auf freie Stelle = neuer Abschnitt, Doppelklick auf einen Abschnitt = löschen.&#10;Strg+Z = rückgängig, Strg+Y = wiederholen.&#10;Pfeiltasten: 0,1 s vor/zurück (mit Umschalt: 1 s)."></canvas>
+
+  <div class="cols">
+   <div>
+    <div class="fr">
+     <span class="cap">Abschnitt</span>
+     <div class="line">
+      <button class="sq" id="btnPrev" title="Zum vorherigen Abschnitt springen."><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <span class="pill" id="seglbl" title="Welcher Abschnitt gerade bearbeitet wird (z. B. 1 / 3 = erster von drei)."></span>
+      <button class="sq" id="btnNext" title="Zum nächsten Abschnitt springen."><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="sq" id="btnAdd" title="Fügt an der aktuellen Position einen weiteren Abschnitt hinzu (geht auch per Doppelklick auf eine freie Stelle der Zeitleiste). Alle Abschnitte werden im GIF hintereinander gezeigt.&#10;Empfehlung: wenige kurze Abschnitte."><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="sq" id="btnDel" title="Entfernt den gewählten Abschnitt (mindestens einer bleibt). Per Strg+Z holst du ihn zurück."><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13"/></svg></button>
+     </div>
+     <span class="cap">Start</span>
+     <div class="line"><input type="number" id="spS" step="0.1" min="0" title="Wo der gewählte Abschnitt beginnt (in Sekunden). Alles davor wird weggelassen.&#10;Tipp: Zeitleiste anklicken und „Aktuelle Position“ nutzen – das ist meist genauer als tippen."><button id="bS" title="Setzt den Beginn des gewählten Abschnitts auf die aktuelle Position (weiße Linie)."><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M7 3h10l-5 6z"/></svg>Aktuelle Position</button></div>
+     <span class="cap">Ende</span>
+     <div class="line"><input type="number" id="spE" step="0.1" min="0" title="Wo der gewählte Abschnitt endet (in Sekunden). Alles danach wird weggelassen.&#10;Empfehlung: nicht länger als 5–10 Sekunden – sonst werden GIFs sehr groß."><button id="bE" title="Setzt das Ende des gewählten Abschnitts auf die aktuelle Position (weiße Linie)."><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M7 3h10l-5 6z"/></svg>Aktuelle Position</button></div>
+    </div>
+   </div>
+   <div class="r">
+    <div class="fr">
+     <span class="cap" title="Wie breit das GIF wird. Die Höhe folgt automatisch.&#10;Empfehlung: 480 px – gut sichtbar und trotzdem klein. Größer = deutlich mehr Dateigröße.">Breite</span>
+     <select id="oWidth"><option value="320">320 px</option><option value="480" selected>480 px</option><option value="640">640 px</option><option value="800">800 px</option><option value="1000">1000 px</option><option value="0">Original</option></select>
+     <span class="cap" title="Wie viele Einzelbilder pro Sekunde.&#10;Empfehlung: 15 – flüssig genug. 10 spart Platz, 24–30 wirkt wie Film, wird aber groß.">Bilder/s</span>
+     <select id="oFps"><option>8</option><option>10</option><option>12</option><option selected>15</option><option>20</option><option>24</option><option>30</option></select>
+     <span class="cap" title="Wie viele Farben das GIF nutzen darf (GIFs sind auf 256 begrenzt).&#10;Empfehlung: 256 für beste Qualität; 64–128 spart Platz bei einfachen Grafiken.">Farben</span>
+     <select id="oColors"><option>32</option><option>64</option><option>128</option><option selected>256</option></select>
+     <span class="cap" title="Wie Farbverläufe bei wenigen Farben dargestellt werden.&#10;Fein = weiche Übergänge (schöner, etwas größer). Raster = gleichmäßiges Muster. Keins = kleinste Datei, aber Streifen in Verläufen.&#10;Empfehlung: Fein.">Dithering</span>
+     <select id="oDither"><option value="fs" selected>Fein (Floyd-Steinberg)</option><option value="bayer">Raster (Bayer)</option><option value="none">Keins</option></select>
+     <span class="cap" title="Ob das GIF immer wieder von vorn startet.&#10;Empfehlung: Endlos – so kennt man GIFs.">Wiederholung</span>
+     <select id="oLoop"><option value="1" selected>Endlos</option><option value="0">Einmal</option></select>
+     <span class="cap" title="Abspielgeschwindigkeit des GIFs. 2× = doppelt so schnell und halb so viele Bilder (kleiner).&#10;Empfehlung: 1× für normale Wiedergabe.">Tempo</span>
+     <select id="oSpeed"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option><option value="3">3×</option></select>
+    </div>
+   </div>
+  </div>
+
+  <div class="info"><span id="info"></span><span id="size"></span></div>
+  <div class="bar" id="bar"><b id="barb"></b></div>
+  <div class="btns">
+   <button class="primary" id="btnSave" title="Erzeugt das GIF und speichert es als Download (Ordner „Downloads“).">GIF speichern</button>
+   <button id="btnPrev2" title="Erzeugt das GIF und zeigt es hier an, ohne zu speichern – so prüfst du das Ergebnis.">▸ Vorschau (GIF)</button>
+   <button id="btnCancel" hidden>Abbrechen</button>
+  </div>
+  <div class="note">Läuft komplett lokal im Browser. Dein Video verlässt den Rechner nicht. Strg+Z macht Änderungen an den Abschnitten rückgängig.</div>
+ </div>
+</div>
+<div id="toast"></div>
+
+<script src="design-system.js"></script>
+<script type="module">
+import { GIFEncoder, quantize, applyPalette } from './vendor/gifenc.esm.js';
+
+const $ = id => document.getElementById(id);
+const MIN_CLIP = 0.1, NEW_CLIP = 2.0, MAX_FRAMES = 900;
+const ICON_PLAY = '<svg class="i f" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M7 4l13 8-13 8z"/></svg>';
+const ICON_PAUSE = '<svg class="i f" viewBox="0 0 24 24" style="width:18px;height:18px"><rect x="6" y="4" width="4.5" height="16" rx="1.2"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.2"/></svg>';
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+const fmt = t => { t = Math.max(t, 0); const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(1).padStart(4, '0')}`.replace('.', ','); };
+const fmtMB = n => (n / 1048576 >= 10 ? (n / 1048576).toFixed(0) : (n / 1048576).toFixed(1)).replace('.', ',') + ' MB';
+const toast = (txt, ms = 4200) => { const t = $('toast'); t.textContent = txt; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', ms); };
+
+const vid = $('vid');
+let url = null, fileName = '', dur = 0, vw = 0, vh = 0;
+let segs = [[0, 1]], active = 0, pos = 0;
+let undo = [], redo = [], undoKey = null, undoTime = 0;
+let playing = false, raf = 0;
+let exporting = false, cancel = false, estJob = 0, estTimer = 0;
+let gifUrl = null;
+
+/* ---------- Datei laden ---------- */
+const isVideo = f => f && (f.type.startsWith('video/') || /\.(mp4|m4v|mov|webm|ogv|mkv)$/i.test(f.name));
+function openFile(f) {
+  if (!isVideo(f)) { toast('Das ist keine Videodatei.'); return; }
+  stopPlay(); closeGif();
+  if (url) URL.revokeObjectURL(url);
+  url = URL.createObjectURL(f); fileName = f.name;
+  vid.onloadedmetadata = () => {
+    dur = vid.duration; vw = vid.videoWidth; vh = vid.videoHeight;
+    if (!isFinite(dur) || !dur || !vw) { toast('Dieses Video kann der Browser nicht lesen. Versuche MP4 (H.264) oder WebM.'); return; }
+    segs = [[0, dur]]; active = 0; pos = 0; undo = []; redo = []; undoKey = null;
+    $('start').hidden = true; $('ed').hidden = false; $('btnOther').hidden = false; $('fname').textContent = f.name;
+    $('btnPlay').innerHTML = ICON_PLAY + ' Abspielen';
+    vid.currentTime = 0; resizeTl(); sync(); cv = null; ev = null;
+  };
+  vid.onerror = () => toast('Dieses Video kann der Browser nicht lesen. Versuche MP4 (H.264) oder WebM.');
+  vid.src = url;
+}
+$('btnPick').onclick = () => $('file').click();
+$('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); };
+$('btnOther').onclick = () => $('file').click();
+addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) $('drop').classList.remove('over'); });
+addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) openFile(f); });
+
+/* ---------- Rückgängig ---------- */
+const snap = () => [segs.map(s => [...s]), active];
+function pushUndo(key) {
+  const now = performance.now();
+  if ((key === 'start' || key === 'end') && key === undoKey && now - undoTime < 1000) { undoTime = now; return; }
+  undoKey = key || null; undoTime = now;
+  undo.push(snap()); if (undo.length > 100) undo.shift(); redo = [];
+}
+function restore(s) {
+  stopPlay(); segs = s[0].map(x => [...x]); active = Math.min(s[1], segs.length - 1); pos = segs[active][0]; undoKey = null;
+  seek(pos); sync();
+}
+const doUndo = () => { if (undo.length) { redo.push(snap()); restore(undo.pop()); } };
+const doRedo = () => { if (redo.length) { undo.push(snap()); restore(redo.pop()); } };
+
+/* ---------- Abschnitte ---------- */
+const bounds = () => [active > 0 ? segs[active - 1][1] : 0, active < segs.length - 1 ? segs[active + 1][0] : dur];
+function addSegment(t = pos) {
+  stopPlay();
+  const gaps = []; let prev = 0;
+  for (const [s, e] of segs) { if (s - prev >= MIN_CLIP) gaps.push([prev, s]); prev = e; }
+  if (dur - prev >= MIN_CLIP) gaps.push([prev, dur]);
+  if (!gaps.length) { toast('Kein freier Platz für einen weiteren Abschnitt.'); return; }
+  const dist = g => (g[0] <= t && t <= g[1]) ? 0 : Math.min(Math.abs(t - g[0]), Math.abs(t - g[1]));
+  const g = gaps.reduce((a, b) => dist(b) < dist(a) ? b : a);
+  const a = clamp(t, g[0], g[1] - MIN_CLIP), seg = [a, Math.min(a + NEW_CLIP, g[1])];
+  pushUndo(); segs.push(seg); segs.sort((x, y) => x[0] - y[0]); active = segs.indexOf(seg); pos = a;
+  seek(pos); sync();
+}
+function delSegment(i = active) {
+  if (segs.length < 2) return;
+  stopPlay(); pushUndo(); segs.splice(i, 1); active = Math.min(i, segs.length - 1); pos = segs[active][0];
+  seek(pos); sync();
+}
+function gotoSegment(d) {
+  const i = active + d; if (i < 0 || i >= segs.length) return;
+  stopPlay(); active = i; pos = segs[i][0]; seek(pos); sync();
+}
+$('btnAdd').onclick = () => addSegment();
+$('btnDel').onclick = () => delSegment();
+$('btnPrev').onclick = () => gotoSegment(-1);
+$('btnNext').onclick = () => gotoSegment(1);
+function setStart(v) {
+  const [lo] = bounds(), seg = segs[active];
+  if (!isFinite(v)) return; v = clamp(v, lo, seg[1] - MIN_CLIP);
+  pushUndo('start'); stopPlay(); seg[0] = v; pos = v; seek(pos); sync();
+}
+function setEnd(v) {
+  const [, hi] = bounds(), seg = segs[active];
+  if (!isFinite(v)) return; v = clamp(v, seg[0] + MIN_CLIP, hi);
+  pushUndo('end'); stopPlay(); seg[1] = v; pos = v; seek(pos); sync();
+}
+$('spS').onchange = e => setStart(parseFloat(e.target.value));
+$('spE').onchange = e => setEnd(parseFloat(e.target.value));
+$('bS').onclick = () => setStart(pos);
+$('bE').onclick = () => setEnd(pos);
+
+function sync() {
+  const [lo, hi] = bounds(), [s, e] = segs[active];
+  $('spS').value = s.toFixed(1); $('spE').value = e.toFixed(1);
+  $('spS').max = (e - MIN_CLIP).toFixed(1); $('spE').max = hi.toFixed(1);
+  $('seglbl').textContent = `${active + 1} / ${segs.length}`;
+  $('btnDel').disabled = segs.length < 2; $('btnPrev').disabled = active <= 0; $('btnNext').disabled = active >= segs.length - 1;
+  refreshInfo(); drawTl(); showTime(); scheduleEstimate();
+}
+function seek(t) { if (!playing) { try { vid.currentTime = clamp(t, 0, dur); } catch (_) {} } showGifOff(); }
+function showTime() { $('timelbl').textContent = `${fmt(pos)} / ${fmt(dur)}`; }
+
+/* ---------- Optionen ---------- */
+const opts = () => ({
+  width: +$('oWidth').value, fps: +$('oFps').value, colors: +$('oColors').value, dither: $('oDither').value,
+  loop: $('oLoop').value === '1', speed: +$('oSpeed').value,
+});
+function dims(o) { const w = Math.min(o.width || vw, vw); return [w, Math.max(1, Math.round(vh * w / vw))]; }
+function frameTimes(o) {
+  const step = o.speed / o.fps, out = [];
+  for (const [s, e] of segs) for (let t = s; t < e - 1e-6; t += step) out.push(Math.min(t, dur - 0.001));
+  return out.length ? out : [Math.min(segs[0][0], dur - 0.001)];
+}
+function refreshInfo() {
+  const o = opts(), clip = segs.reduce((a, [s, e]) => a + e - s, 0), [w, h] = dims(o);
+  const n = Math.max(1, Math.ceil(clip / o.speed * o.fps));
+  let t = `Gesamt ${fmt(clip / o.speed)} · ca. ${n} Bilder · ${w}×${h} px`;
+  if (n > MAX_FRAMES) t += ` · zu lang (max. ${MAX_FRAMES} Bilder)`;
+  $('info').textContent = t;
+}
+for (const id of ['oWidth', 'oFps', 'oColors', 'oDither', 'oLoop', 'oSpeed']) $(id).onchange = () => { refreshInfo(); scheduleEstimate(); };
+
+/* ---------- Wiedergabe ---------- */
+function startPlay() {
+  if (playing || exporting) return;
+  showGifOff();
+  let t = vid.currentTime;
+  if ($('chkSel').checked) {
+    const cur = segs.find(([, e]) => t < e - 0.02);
+    t = cur ? Math.max(t, cur[0]) : segs[0][0];
+  } else if (t >= dur - 0.05) t = 0;
+  vid.currentTime = t; playing = true; $('btnPlay').innerHTML = ICON_PAUSE + ' Pause';
+  vid.play().catch(() => stopPlay()); raf = requestAnimationFrame(tick);
+}
+function stopPlay() {
+  if (!playing) return;
+  playing = false; cancelAnimationFrame(raf); vid.pause(); $('btnPlay').innerHTML = ICON_PLAY + ' Abspielen';
+}
+function tick() {
+  if (!playing) return;
+  const t = vid.currentTime; pos = t;
+  const loop = $('chkLoop').checked;
+  if ($('chkSel').checked) {
+    const cur = segs.find(([, e]) => t < e - 0.02);
+    if (!cur) { if (loop) vid.currentTime = segs[0][0]; else { stopPlay(); } }
+    else if (t < cur[0] - 0.02) vid.currentTime = cur[0];
+  } else if (vid.ended || t >= dur - 0.03) { if (loop) vid.currentTime = 0; else stopPlay(); }
+  drawTl(); showTime();
+  if (playing) raf = requestAnimationFrame(tick);
+}
+$('btnPlay').onclick = () => playing ? stopPlay() : startPlay();
+
+/* ---------- Zeitleiste ---------- */
+const tl = $('tl'), M = 14;
+let W = 0, H = 66, drag = null;
+function resizeTl() {
+  const r = devicePixelRatio || 1; W = tl.clientWidth; tl.width = Math.round(W * r); tl.height = Math.round(H * r); drawTl();
+}
+addEventListener('resize', resizeTl);
+const xOf = t => M + (W - 2 * M) * t / dur;
+const tOf = x => clamp((x - M) / Math.max(1, W - 2 * M), 0, 1) * dur;
+function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
+function drawTl() {
+  if (!dur || !W) return;
+  const r = devicePixelRatio || 1, c = tl.getContext('2d'); c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, W, H);
+  const gy = 24, white = css('--ds-primary'), accent = css('--ds-accent'), muted = css('--ds-text-dim');
+  c.fillStyle = css('--ds-active'); rr(c, M, gy, W - 2 * M, 10, 5);
+  c.font = `12px ${css('--ds-font')}`; c.textAlign = 'center';
+  segs.forEach(([s, e], i) => {
+    const x0 = xOf(s), x1 = xOf(e);
+    c.fillStyle = i === active ? accent : '#6b6b73'; c.fillRect(x0, gy, x1 - x0, 10);
+    if (segs.length > 1 && x1 - x0 > 16) { c.fillStyle = '#fff'; c.fillText(String(i + 1), (x0 + x1) / 2, gy - 6); }
+  });
+  c.fillStyle = white;
+  for (const t of segs[active]) rr(c, xOf(t) - 5, gy - 8, 10, 26, 3);
+  const xp = xOf(pos);
+  c.strokeStyle = white; c.lineWidth = 2; c.beginPath(); c.moveTo(xp, 8); c.lineTo(xp, gy + 22); c.stroke();
+  c.beginPath(); c.moveTo(xp - 5, 2); c.lineTo(xp + 5, 2); c.lineTo(xp, 10); c.fill();
+  c.fillStyle = muted; c.textAlign = 'left'; c.fillText('0:00,0', M, H - 8);
+  c.textAlign = 'right'; c.fillText(fmt(dur), W - M, H - 8);
+  c.textAlign = 'center'; c.fillText(`Position ${fmt(pos)}`, W / 2, H - 8);
+}
+function handleAt(x) {
+  const ds = Math.abs(x - xOf(segs[active][0])), de = Math.abs(x - xOf(segs[active][1]));
+  if (Math.min(ds, de) > 9) return null;
+  return ds === de ? (x < xOf(segs[active][0]) ? 'start' : 'end') : (ds < de ? 'start' : 'end');
+}
+const px = e => e.clientX - tl.getBoundingClientRect().left;
+function applyDrag(x) {
+  const t = tOf(x), [lo, hi] = bounds(), seg = segs[active];
+  if (drag === 'start') { seg[0] = clamp(t, lo, seg[1] - MIN_CLIP); pos = seg[0]; }
+  else if (drag === 'end') { seg[1] = clamp(t, seg[0] + MIN_CLIP, hi); pos = seg[1]; }
+  else pos = t;
+  stopPlay(); seek(pos); if (drag !== 'pos') sync(); else { drawTl(); showTime(); }
+}
+tl.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || !dur) return;
+  tl.focus(); tl.setPointerCapture(e.pointerId); stopPlay();
+  const x = px(e); drag = handleAt(x);
+  if (drag) pushUndo('drag');
+  else {
+    drag = 'pos'; const t = tOf(x);
+    const i = segs.findIndex(([s, en], k) => s <= t && t <= en && k !== active);
+    if (i >= 0) { active = i; pos = t; seek(pos); sync(); return; }
+  }
+  applyDrag(x);
+});
+tl.addEventListener('pointermove', e => {
+  const x = px(e);
+  if (!drag) { tl.style.cursor = dur && handleAt(x) ? 'ew-resize' : 'default'; return; }
+  applyDrag(x);
+});
+tl.addEventListener('pointerup', () => { drag = null; });
+tl.addEventListener('dblclick', e => {
+  if (!dur) return; const x = px(e); if (handleAt(x)) return;
+  const t = tOf(x), i = segs.findIndex(([s, en]) => s <= t && t <= en);
+  if (i >= 0) delSegment(i); else addSegment(t);
+});
+
+/* ---------- Tastatur ---------- */
+const typing = el => el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && el.type !== 'checkbox';
+addEventListener('keydown', e => {
+  if ($('ed').hidden || exporting) return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && !typing(e.target)) {
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); doUndo(); return; }
+    if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); doRedo(); return; }
+  }
+  if (typing(e.target)) return;
+  if (e.key === ' ') { e.preventDefault(); playing ? stopPlay() : startPlay(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault(); stopPlay();
+    pos = clamp(pos + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1), 0, dur); seek(pos); drawTl(); showTime();
+  }
+});
+addEventListener('keyup', e => { if (e.key === ' ' && !typing(e.target)) e.preventDefault(); });
+
+/* ---------- GIF erzeugen ---------- */
+let cv = null, ev = null;
+function workVideo(kind) {
+  const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.playsInline = true; v.src = url;
+  return new Promise((res, rej) => { v.onloadeddata = () => res(v); v.onerror = () => rej(new Error('Video nicht lesbar')); });
+}
+function seekWork(v, t) {
+  return new Promise(res => {
+    let done = false; const fin = () => { if (done) return; done = true; v.removeEventListener('seeked', fin); res(); };
+    v.addEventListener('seeked', fin); setTimeout(fin, 4000);
+    if (Math.abs(v.currentTime - t) < 1e-4) { setTimeout(fin, 30); } else v.currentTime = t;
+  });
+}
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function nearest(pal, r, g, b) {
+  let bi = 0, bd = 1e9;
+  for (let i = 0; i < pal.length; i++) { const p = pal[i], dr = p[0] - r, dg = p[1] - g, db = p[2] - b, d = dr * dr + dg * dg + db * db; if (d < bd) { bd = d; bi = i; } }
+  return bi;
+}
+function mapFrame(rgba, w, h, pal, mode, cache) {
+  if (mode === 'none') return applyPalette(rgba, pal);
+  if (mode === 'bayer') {
+    const d = new Uint8ClampedArray(rgba.length);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4, o = (BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.5) * 36;
+      d[i] = rgba[i] + o; d[i + 1] = rgba[i + 1] + o; d[i + 2] = rgba[i + 2] + o; d[i + 3] = 255;
+    }
+    return applyPalette(d, pal);
+  }
+  const out = new Uint8Array(w * h), buf = new Float32Array(w * h * 3);
+  for (let i = 0, j = 0; i < w * h; i++, j += 4) { buf[i * 3] = rgba[j]; buf[i * 3 + 1] = rgba[j + 1]; buf[i * 3 + 2] = rgba[j + 2]; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, k = i * 3;
+    const r = clamp(buf[k], 0, 255), g = clamp(buf[k + 1], 0, 255), b = clamp(buf[k + 2], 0, 255);
+    const key = ((r | 0) >> 3 << 10) | ((g | 0) >> 3 << 5) | ((b | 0) >> 3);
+    let idx = cache[key]; if (idx < 0) idx = cache[key] = nearest(pal, r, g, b);
+    out[i] = idx; const p = pal[idx], er = r - p[0], eg = g - p[1], eb = b - p[2];
+    const sp = (dx, dy, f) => { const nx = x + dx, ny = y + dy; if (nx < 0 || nx >= w || ny >= h) return; const q = (ny * w + nx) * 3; buf[q] += er * f; buf[q + 1] += eg * f; buf[q + 2] += eb * f; };
+    sp(1, 0, 7 / 16); sp(-1, 1, 3 / 16); sp(0, 1, 5 / 16); sp(1, 1, 1 / 16);
+  }
+  return out;
+}
+async function grab(v, ctx, t, w, h) {
+  await seekWork(v, t); ctx.drawImage(v, 0, 0, w, h); return ctx.getImageData(0, 0, w, h).data;
+}
+/* times: Zeitpunkte; Rückgabe: GIF-Bytes. isStale() bricht ab, onProgress(0..1) */
+async function encode(v, times, o, isStale, onProgress) {
+  const [w, h] = dims(o), c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  // 1) gemeinsame Farbpalette aus ein paar Beispielbildern
+  const ns = Math.min(8, times.length), parts = [];
+  for (let i = 0; i < ns; i++) {
+    if (isStale()) return null;
+    parts.push(await grab(v, ctx, times[Math.floor(i * (times.length - 1) / Math.max(1, ns - 1))], w, h));
+  }
+  const all = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let off = 0;
+  for (const p of parts) { all.set(p, off); off += p.length; }
+  const pal = quantize(all, o.colors), cache = new Int16Array(32768).fill(-1);
+  // 2) Bilder holen, zuordnen, schreiben
+  const enc = GIFEncoder(), delay = 1000 / o.fps;
+  for (let i = 0; i < times.length; i++) {
+    if (isStale()) return null;
+    const rgba = await grab(v, ctx, times[i], w, h);
+    const idx = mapFrame(rgba, w, h, pal, o.dither, cache);
+    enc.writeFrame(idx, w, h, i === 0 ? { palette: pal, delay, repeat: o.loop ? 0 : -1 } : { delay });
+    onProgress && onProgress((i + 1) / times.length);
+    if (i % 3 === 2) await new Promise(r => setTimeout(r));
+  }
+  enc.finish(); return enc.bytes();
+}
+
+/* Größenschätzung: ein paar Bilder wirklich kodieren und hochrechnen */
+function scheduleEstimate() {
+  clearTimeout(estTimer); estJob++;
+  if (!dur || exporting) return;
+  const sz = $('size'); sz.className = ''; sz.textContent = 'Geschätzte Größe: wird berechnet …';
+  const job = estJob; estTimer = setTimeout(() => estimate(job), 500);
+}
+async function estimate(job) {
+  try {
+    if (!ev) ev = await workVideo('est');
+    const o = opts(), times = frameTimes(o), n = times.length;
+    const k = Math.min(10, n), pick = Array.from({ length: k }, (_, i) => times[Math.floor(i * (n - 1) / Math.max(1, k - 1))]);
+    const bytes = await encode(ev, pick, { ...o, loop: true }, () => job !== estJob || exporting, null);
+    if (!bytes || job !== estJob) return;
+    const total = bytes.length / k * n;
+    $('size').textContent = `Geschätzte Größe: ≈ ${fmtMB(total)}`; $('size').className = total > 8 * 1048576 ? 'big' : 'ok';
+  } catch (_) { if (job === estJob) $('size').textContent = ''; }
+}
+
+async function exportGif(mode) {
+  if (exporting || !dur) return;
+  const o = opts(), times = frameTimes(o);
+  if (times.length > MAX_FRAMES) { toast(`Zu viele Bilder (${times.length}). Wähle kürzere Abschnitte, weniger Bilder/s oder ein höheres Tempo.`); return; }
+  stopPlay(); exporting = true; cancel = false; estJob++; clearTimeout(estTimer);
+  for (const id of ['btnSave', 'btnPrev2', 'btnOther']) $(id).disabled = true;
+  $('btnCancel').hidden = false; $('bar').classList.add('on'); $('barb').style.width = '0';
+  $('size').className = ''; $('size').textContent = 'Erzeuge GIF …';
+  try {
+    if (!cv) cv = await workVideo('exp');
+    const bytes = await encode(cv, times, o, () => cancel, p => { $('barb').style.width = Math.round(p * 100) + '%'; $('size').textContent = `Erzeuge GIF … ${Math.round(p * 100)} %`; });
+    if (!bytes) { $('size').textContent = 'Abgebrochen.'; }
+    else {
+      const blob = new Blob([bytes], { type: 'image/gif' }), mb = fmtMB(bytes.length);
+      $('size').textContent = `Fertig: ${mb}`; $('size').className = bytes.length > 8 * 1048576 ? 'big' : 'ok';
+      if (mode === 'save') {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+        a.download = fileName.replace(/\.[^.]+$/, '') + '.gif'; document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 20000); toast(`GIF gespeichert (${mb}) – im Ordner „Downloads“.`);
+      } else showGif(blob, mb);
+    }
+  } catch (err) { console.error(err); toast('Das GIF konnte nicht erzeugt werden: ' + err.message); $('size').textContent = ''; }
+  exporting = false; $('bar').classList.remove('on'); $('btnCancel').hidden = true;
+  for (const id of ['btnSave', 'btnPrev2', 'btnOther']) $(id).disabled = false;
+  if (!$('size').textContent.startsWith('Fertig')) scheduleEstimate();
+}
+$('btnSave').onclick = () => exportGif('save');
+$('btnPrev2').onclick = () => exportGif('preview');
+$('btnCancel').onclick = () => { cancel = true; };
+
+function showGif(blob, mb) {
+  closeGif(); gifUrl = URL.createObjectURL(blob);
+  $('gifprev').src = gifUrl; $('gifprev').hidden = false; vid.hidden = true;
+  $('bannerTxt').textContent = `GIF-Vorschau · ${mb}`; $('banner').hidden = false;
+}
+function closeGif() { if (gifUrl) { URL.revokeObjectURL(gifUrl); gifUrl = null; } $('gifprev').removeAttribute('src'); }
+function showGifOff() { if (!$('gifprev').hidden) { $('gifprev').hidden = true; $('banner').hidden = true; vid.hidden = false; closeGif(); } }
+$('btnBack').onclick = showGifOff;
+</script>
+</body>
+</html>
