@@ -4,15 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GIF Editor</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <style>
 /* App-eigenes CSS – design-system.css wird danach geladen und hat bei gemeinsamen Elementen das letzte Wort */
 #app{height:100vh;overflow:auto;display:flex;flex-direction:column;align-items:center}
-.wrap{width:100%;max-width:980px;padding:0 16px 20px;display:flex;flex-direction:column;gap:12px;flex:1}
+.wrap{width:100%;max-width:980px;padding:0 16px 20px;display:flex;flex-direction:column;gap:12px;flex:0 0 auto}
+#hd{margin-top:auto}.wrap{margin-bottom:auto}
 #hd{width:100%;max-width:980px;padding:14px 16px 4px;display:flex;align-items:center;gap:12px}
 #hd .t{font-weight:600;font-size:15px;color:var(--ds-text)}
 #hd .f{color:var(--ds-text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #hd .sp{flex:1}
-#drop{flex:1;min-height:320px;border:1.5px dashed var(--ds-line-strong);border-radius:var(--ds-r-card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;transition:background .12s,border-color .12s}
+#hd.home{justify-content:center;padding:0 16px 8px}
+#hd.home .sp,#hd.home .f{display:none}
+#hd.home .t{font-size:30px;letter-spacing:-.01em}
+#start{align-items:center;justify-content:center;flex:0 0 auto;padding-top:0}
+#drop{flex:none;width:min(360px,100%);aspect-ratio:1;border:1.5px dashed var(--ds-line-strong);border-radius:var(--ds-r-card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;transition:background .12s,border-color .12s}
 #drop.over{background:var(--ds-panel2);border-color:var(--ds-accent)}
 #drop h1{margin:0;font-size:20px;font-weight:600}
 #drop p{margin:0;color:var(--ds-text-dim);max-width:460px;line-height:1.55}
@@ -60,8 +66,8 @@ svg.f{fill:currentColor;stroke:none}
 <link rel="stylesheet" href="design-system.css">
 </head>
 <body>
-<div id="app">
- <header id="hd">
+<div id="app" class="home">
+ <header id="hd" class="home">
   <span class="t">Video → GIF</span><span class="f" id="fname"></span><span class="sp"></span>
   <button id="btnOther" hidden title="Ein anderes Video öffnen. Deine bisherige Auswahl geht dabei verloren.">Anderes Video</button>
  </header>
@@ -171,7 +177,7 @@ function openFile(f) {
     dur = vid.duration; vw = vid.videoWidth; vh = vid.videoHeight;
     if (!isFinite(dur) || !dur || !vw) { toast('Dieses Video kann der Browser nicht lesen. Versuche MP4 (H.264) oder WebM.'); return; }
     segs = [[0, dur]]; active = 0; pos = 0; undo = []; redo = []; undoKey = null;
-    $('start').hidden = true; $('ed').hidden = false; $('btnOther').hidden = false; $('fname').textContent = f.name;
+    $('start').hidden = true; $('hd').classList.remove('home'); $('app').classList.remove('home'); $('ed').hidden = false; $('btnOther').hidden = false; $('fname').textContent = f.name;
     $('btnPlay').innerHTML = ICON_PLAY + ' Abspielen';
     vid.currentTime = 0; resizeTl(); sync(); cv = null; ev = null;
   };
