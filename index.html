@@ -32,6 +32,9 @@
 .chk{display:flex;align-items:center;gap:9px;cursor:pointer;color:var(--ds-text)}
 .chk input{width:16px;height:16px}
 .mut{color:var(--ds-text-dim);font-size:var(--ds-font-small)}
+#tlwrap{position:relative}
+.rank-ed{position:absolute;top:2px;width:44px;height:22px;border-radius:11px;padding:0 4px;text-align:center;background:var(--ds-active);color:var(--ds-text);border:1px solid var(--ds-accent);-moz-appearance:textfield}
+.rank-ed::-webkit-inner-spin-button{display:none}
 #tl{width:100%;height:66px;display:block;touch-action:none;cursor:default}
 .cols{display:flex;gap:40px;flex-wrap:wrap}
 .cols>div{flex:1;min-width:300px}
@@ -95,7 +98,7 @@ svg.f{fill:currentColor;stroke:none}
    <span class="mut" id="timelbl"></span>
   </div>
 
-  <canvas id="tl" tabindex="0" title="Flächen = Abschnitte, die ins GIF kommen (blau = gerade bearbeitet, grau = die anderen).&#10;Weiße Griffe ziehen = Start/Ende des gewählten Abschnitts.&#10;Auf einen Abschnitt klicken = auswählen. Irgendwo klicken/ziehen = Position ansehen.&#10;Doppelklick auf freie Stelle = neuer Abschnitt, Doppelklick auf einen Abschnitt = löschen.&#10;Strg+Z = rückgängig, Strg+Y = wiederholen.&#10;Pfeiltasten: 0,1 s vor/zurück (mit Umschalt: 1 s)."></canvas>
+  <div id="tlwrap"><canvas id="tl" tabindex="0" title="Flächen = Abschnitte, die ins GIF kommen (blau = gerade bearbeitet, grau = die anderen).&#10;Weiße Griffe ziehen = Start/Ende des gewählten Abschnitts.&#10;Zahl über einem Abschnitt anklicken = Reihenfolge im GIF ändern (die anderen rücken nach).&#10;Auf einen Abschnitt klicken = auswählen. Irgendwo klicken/ziehen = Position ansehen.&#10;Doppelklick auf freie Stelle = neuer Abschnitt, Doppelklick auf einen Abschnitt = löschen.&#10;Strg+Z = rückgängig, Strg+Y = wiederholen.&#10;Pfeiltasten: 0,1 s vor/zurück (mit Umschalt: 1 s)."></canvas></div>
 
   <div class="cols">
    <div>
@@ -161,6 +164,9 @@ const toast = (txt, ms = 4200) => { const t = $('toast'); t.textContent = txt; t
 const vid = $('vid');
 let url = null, fileName = '', dur = 0, vw = 0, vh = 0;
 let segs = [[0, 1]], active = 0, pos = 0;
+let seq = [segs[0]];            // Reihenfolge im GIF (dieselben Listen wie in segs)
+let playIdx = 0;
+const rankOf = i => seq.indexOf(segs[i]);
 let undo = [], redo = [], undoKey = null, undoTime = 0;
 let playing = false, raf = 0;
 let exporting = false, cancel = false, estJob = 0, estTimer = 0;
@@ -176,7 +182,7 @@ function openFile(f) {
   vid.onloadedmetadata = () => {
     dur = vid.duration; vw = vid.videoWidth; vh = vid.videoHeight;
     if (!isFinite(dur) || !dur || !vw) { toast('Dieses Video kann der Browser nicht lesen. Versuche MP4 (H.264) oder WebM.'); return; }
-    segs = [[0, dur]]; active = 0; pos = 0; undo = []; redo = []; undoKey = null;
+    segs = [[0, dur]]; seq = [segs[0]]; active = 0; pos = 0; undo = []; redo = []; undoKey = null;
     $('start').hidden = true; $('hd').classList.remove('home'); $('app').classList.remove('home'); $('ed').hidden = false; $('btnOther').hidden = false; $('fname').textContent = f.name;
     $('btnPlay').innerHTML = ICON_PLAY + ' Abspielen';
     vid.currentTime = 0; resizeTl(); sync(); cv = null; ev = null;
@@ -192,7 +198,7 @@ addEventListener('dragleave', e => { if (!e.relatedTarget) $('drop').classList.r
 addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) openFile(f); });
 
 /* ---------- Rückgängig ---------- */
-const snap = () => [segs.map(s => [...s]), active];
+const snap = () => [segs.map(s => [...s]), active, seq.map(x => segs.indexOf(x))];
 function pushUndo(key) {
   const now = performance.now();
   if ((key === 'start' || key === 'end') && key === undoKey && now - undoTime < 1000) { undoTime = now; return; }
@@ -200,7 +206,7 @@ function pushUndo(key) {
   undo.push(snap()); if (undo.length > 100) undo.shift(); redo = [];
 }
 function restore(s) {
-  stopPlay(); segs = s[0].map(x => [...x]); active = Math.min(s[1], segs.length - 1); pos = segs[active][0]; undoKey = null;
+  stopPlay(); segs = s[0].map(x => [...x]); seq = s[2].map(k => segs[k]); active = Math.min(s[1], segs.length - 1); pos = segs[active][0]; undoKey = null;
   seek(pos); sync();
 }
 const doUndo = () => { if (undo.length) { redo.push(snap()); restore(undo.pop()); } };
@@ -217,17 +223,17 @@ function addSegment(t = pos) {
   const dist = g => (g[0] <= t && t <= g[1]) ? 0 : Math.min(Math.abs(t - g[0]), Math.abs(t - g[1]));
   const g = gaps.reduce((a, b) => dist(b) < dist(a) ? b : a);
   const a = clamp(t, g[0], g[1] - MIN_CLIP), seg = [a, Math.min(a + NEW_CLIP, g[1])];
-  pushUndo(); segs.push(seg); segs.sort((x, y) => x[0] - y[0]); active = segs.indexOf(seg); pos = a;
+  pushUndo(); segs.push(seg); seq.push(seg); segs.sort((x, y) => x[0] - y[0]); active = segs.indexOf(seg); pos = a;
   seek(pos); sync();
 }
 function delSegment(i = active) {
   if (segs.length < 2) return;
-  stopPlay(); pushUndo(); segs.splice(i, 1); active = Math.min(i, segs.length - 1); pos = segs[active][0];
+  stopPlay(); pushUndo(); seq = seq.filter(x => x !== segs[i]); segs.splice(i, 1); active = Math.min(i, segs.length - 1); pos = segs[active][0];
   seek(pos); sync();
 }
 function gotoSegment(d) {
-  const i = active + d; if (i < 0 || i >= segs.length) return;
-  stopPlay(); active = i; pos = segs[i][0]; seek(pos); sync();
+  const r = rankOf(active) + d; if (r < 0 || r >= seq.length) return;
+  stopPlay(); active = segs.indexOf(seq[r]); pos = segs[active][0]; seek(pos); sync();
 }
 $('btnAdd').onclick = () => addSegment();
 $('btnDel').onclick = () => delSegment();
@@ -248,12 +254,16 @@ $('spE').onchange = e => setEnd(parseFloat(e.target.value));
 $('bS').onclick = () => setStart(pos);
 $('bE').onclick = () => setEnd(pos);
 
+function setRank(i, nw) {
+  nw = clamp(Math.round(nw), 1, seq.length) - 1; const old = rankOf(i); if (!(nw >= 0) || nw === old) return;
+  stopPlay(); pushUndo(); const sg = seq.splice(old, 1)[0]; seq.splice(nw, 0, sg); active = segs.indexOf(sg); sync();
+}
 function sync() {
   const [lo, hi] = bounds(), [s, e] = segs[active];
   $('spS').value = s.toFixed(1); $('spE').value = e.toFixed(1);
   $('spS').max = (e - MIN_CLIP).toFixed(1); $('spE').max = hi.toFixed(1);
-  $('seglbl').textContent = `${active + 1} / ${segs.length}`;
-  $('btnDel').disabled = segs.length < 2; $('btnPrev').disabled = active <= 0; $('btnNext').disabled = active >= segs.length - 1;
+  const rk = rankOf(active); $('seglbl').textContent = `${rk + 1} / ${segs.length}`;
+  $('btnDel').disabled = segs.length < 2; $('btnPrev').disabled = rk <= 0; $('btnNext').disabled = rk >= seq.length - 1;
   refreshInfo(); drawTl(); showTime(); scheduleEstimate();
 }
 function seek(t) { if (!playing) { try { vid.currentTime = clamp(t, 0, dur); } catch (_) {} } showGifOff(); }
@@ -267,8 +277,8 @@ const opts = () => ({
 function dims(o) { const w = Math.min(o.width || vw, vw); return [w, Math.max(1, Math.round(vh * w / vw))]; }
 function frameTimes(o) {
   const step = o.speed / o.fps, out = [];
-  for (const [s, e] of segs) for (let t = s; t < e - 1e-6; t += step) out.push(Math.min(t, dur - 0.001));
-  return out.length ? out : [Math.min(segs[0][0], dur - 0.001)];
+  for (const [s, e] of seq) for (let t = s; t < e - 1e-6; t += step) out.push(Math.min(t, dur - 0.001));
+  return out.length ? out : [Math.min(seq[0][0], dur - 0.001)];
 }
 function refreshInfo() {
   const o = opts(), clip = segs.reduce((a, [s, e]) => a + e - s, 0), [w, h] = dims(o);
@@ -285,8 +295,13 @@ function startPlay() {
   showGifOff();
   let t = vid.currentTime;
   if ($('chkSel').checked) {
-    const cur = segs.find(([, e]) => t < e - 0.02);
-    t = cur ? Math.max(t, cur[0]) : segs[0][0];
+    let k = seq.findIndex(([s, e]) => s <= t && t < e - 0.02);
+    if (k >= 0) t = Math.max(t, seq[k][0]);
+    else {
+      const later = seq.map((x, j) => j).filter(j => seq[j][0] > t).sort((a, b) => seq[a][0] - seq[b][0]);
+      k = later.length ? later[0] : 0; t = seq[k][0];
+    }
+    playIdx = k;
   } else if (t >= dur - 0.05) t = 0;
   vid.currentTime = t; playing = true; $('btnPlay').innerHTML = ICON_PAUSE + ' Pause';
   vid.play().catch(() => stopPlay()); raf = requestAnimationFrame(tick);
@@ -300,9 +315,12 @@ function tick() {
   const t = vid.currentTime; pos = t;
   const loop = $('chkLoop').checked;
   if ($('chkSel').checked) {
-    const cur = segs.find(([, e]) => t < e - 0.02);
-    if (!cur) { if (loop) vid.currentTime = segs[0][0]; else { stopPlay(); } }
-    else if (t < cur[0] - 0.02) vid.currentTime = cur[0];
+    const cur = seq[playIdx];
+    if (t >= cur[1] - 0.02 || vid.ended) {
+      playIdx++;
+      if (playIdx >= seq.length) { if (loop) playIdx = 0; else { stopPlay(); return; } }
+      vid.currentTime = seq[playIdx][0]; if (vid.paused) vid.play().catch(() => {});
+    }
   } else if (vid.ended || t >= dur - 0.03) { if (loop) vid.currentTime = 0; else stopPlay(); }
   drawTl(); showTime();
   if (playing) raf = requestAnimationFrame(tick);
@@ -328,7 +346,12 @@ function drawTl() {
   segs.forEach(([s, e], i) => {
     const x0 = xOf(s), x1 = xOf(e);
     c.fillStyle = i === active ? accent : '#6b6b73'; c.fillRect(x0, gy, x1 - x0, 10);
-    if (segs.length > 1 && x1 - x0 > 16) { c.fillStyle = '#fff'; c.fillText(String(i + 1), (x0 + x1) / 2, gy - 6); }
+    const lr = labelRect(i);
+    if (lr) {
+      c.fillStyle = '#26262a'; rr(c, lr.x, lr.y, lr.w, lr.h, 8); c.fillStyle = '#fff'; c.fillText(String(rankOf(i) + 1), lr.x + lr.w / 2, lr.y + 12);
+      c.strokeStyle = '#b4b4ba'; c.lineWidth = 1.8; c.lineCap = 'round'; c.lineJoin = 'round';
+      for (const a of arrowRects(i)) { const cx = a.x + a.w / 2, cy = a.y + a.h / 2; c.beginPath(); c.moveTo(cx - 2.5 * a.d, cy - 4); c.lineTo(cx + 2.5 * a.d, cy); c.lineTo(cx - 2.5 * a.d, cy + 4); c.stroke(); }
+    }
   });
   c.fillStyle = white;
   for (const t of segs[active]) rr(c, xOf(t) - 5, gy - 8, 10, 26, 3);
@@ -338,6 +361,36 @@ function drawTl() {
   c.fillStyle = muted; c.textAlign = 'left'; c.fillText('0:00,0', M, H - 8);
   c.textAlign = 'right'; c.fillText(fmt(dur), W - M, H - 8);
   c.textAlign = 'center'; c.fillText(`Position ${fmt(pos)}`, W / 2, H - 8);
+}
+function labelRect(i) {
+  const x0 = xOf(segs[i][0]), x1 = xOf(segs[i][1]);
+  if (segs.length < 2 || x1 - x0 <= 16) return null;
+  const w = Math.min(26, x1 - x0); return { x: (x0 + x1) / 2 - w / 2, y: 2, w, h: 16 };
+}
+function arrowRects(i) {
+  const lr = labelRect(i); if (!lr || i !== active || xOf(segs[i][1]) - xOf(segs[i][0]) < 70) return [];
+  const r = rankOf(i), out = [];
+  if (r > 0) out.push({ d: -1, x: lr.x - 18, y: lr.y, w: 16, h: lr.h });
+  if (r < seq.length - 1) out.push({ d: 1, x: lr.x + lr.w + 2, y: lr.y, w: 16, h: lr.h });
+  return out;
+}
+function arrowAt(x, y) {
+  for (let i = 0; i < segs.length; i++) for (const a of arrowRects(i)) if (x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h) return { i, d: a.d };
+  return null;
+}
+function labelAt(x, y) {
+  for (let i = 0; i < segs.length; i++) { const r = labelRect(i); if (r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return i; }
+  return -1;
+}
+let rankEd = null;
+function closeRankEd() { if (rankEd) { const e = rankEd; rankEd = null; e.remove(); } }
+function openRankEd(i) {
+  closeRankEd(); const r = labelRect(i); if (!r) return;
+  const ed = document.createElement('input'); ed.type = 'number'; ed.min = 1; ed.max = segs.length; ed.value = rankOf(i) + 1; ed.className = 'rank-ed';
+  ed.style.left = (r.x + r.w / 2 - 22) + 'px'; $('tlwrap').append(ed); rankEd = ed; ed.focus(); ed.select();
+  let done = false; const fin = ok => { if (done) return; done = true; const v = parseInt(ed.value, 10); closeRankEd(); if (ok && v) setRank(i, v); };
+  ed.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); fin(true); } else if (e.key === 'Escape') { e.preventDefault(); fin(false); } e.stopPropagation(); };
+  ed.onblur = () => fin(true);
 }
 function handleAt(x) {
   const ds = Math.abs(x - xOf(segs[active][0])), de = Math.abs(x - xOf(segs[active][1]));
@@ -355,7 +408,12 @@ function applyDrag(x) {
 tl.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !dur) return;
   tl.focus(); tl.setPointerCapture(e.pointerId); stopPlay();
-  const x = px(e); drag = handleAt(x);
+  const x = px(e), y = e.clientY - tl.getBoundingClientRect().top;
+  const ah = arrowAt(x, y);
+  if (ah) { tl.releasePointerCapture(e.pointerId); e.preventDefault(); drag = null; closeRankEd(); setRank(ah.i, rankOf(ah.i) + 1 + ah.d); return; }
+  const li = labelAt(x, y);
+  if (li >= 0) { tl.releasePointerCapture(e.pointerId); e.preventDefault(); drag = null; openRankEd(li); return; }
+  closeRankEd(); drag = handleAt(x);
   if (drag) pushUndo('drag');
   else {
     drag = 'pos'; const t = tOf(x);
@@ -366,7 +424,7 @@ tl.addEventListener('pointerdown', e => {
 });
 tl.addEventListener('pointermove', e => {
   const x = px(e);
-  if (!drag) { tl.style.cursor = dur && handleAt(x) ? 'ew-resize' : 'default'; return; }
+  if (!drag) { tl.style.cursor = !dur ? 'default' : (labelAt(x, e.clientY - tl.getBoundingClientRect().top) >= 0 || arrowAt(x, e.clientY - tl.getBoundingClientRect().top)) ? 'pointer' : handleAt(x) ? 'ew-resize' : 'default'; return; }
   applyDrag(x);
 });
 tl.addEventListener('pointerup', () => { drag = null; });
