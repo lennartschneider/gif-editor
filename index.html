@@ -15,14 +15,18 @@
 #hd .t{font-weight:600;font-size:15px;color:var(--ds-text)}
 #hd .f{color:var(--ds-text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #hd .sp{flex:1}
-#hd.home{justify-content:center;padding:0 16px 8px}
+#hd.home{justify-content:center;padding:0 16px 22px}
 #hd.home .sp,#hd.home .f{display:none}
 #hd.home .t{font-size:30px;letter-spacing:-.01em}
 #start{align-items:center;justify-content:center;flex:0 0 auto;padding-top:0}
-#drop{flex:none;width:min(360px,100%);aspect-ratio:1;border:1.5px dashed var(--ds-line-strong);border-radius:var(--ds-r-card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;transition:background .12s,border-color .12s}
+#drop{flex:none;width:min(480px,100%);aspect-ratio:1;border:1.5px dashed var(--ds-line-strong);border-radius:var(--ds-r-card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;text-align:center;padding:32px;transition:background .12s,border-color .12s}
 #drop.over{background:var(--ds-panel2);border-color:var(--ds-accent)}
-#drop h1{margin:0;font-size:20px;font-weight:600}
-#drop p{margin:0;color:var(--ds-text-dim);max-width:460px;line-height:1.55}
+#drop img{display:block;margin-bottom:28px}
+#drop h1{margin:0 0 10px;font-size:22px;line-height:1.3;font-weight:600}
+#drop p{margin:0 0 24px;color:var(--ds-text-muted);font-size:14px;line-height:1.6}
+#drop button.primary{height:40px;padding:0 24px;font-size:14px}
+#drop .local-note{margin-top:28px;gap:8px;white-space:nowrap}
+@media (max-width:440px){#drop{aspect-ratio:auto}#drop .local-note{white-space:normal}}
 #stage{background:#000;border-radius:var(--ds-r-card);height:min(44vh,420px);min-height:180px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
 #stage video,#stage img{max-width:100%;max-height:100%;display:block}
 #banner{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:10px;background:#000c;border-radius:var(--ds-r-pill);padding:4px 6px 4px 14px;color:var(--ds-text)}
@@ -78,11 +82,11 @@ svg.f{fill:currentColor;stroke:none}
 
  <div class="wrap" id="start">
   <div id="drop">
-   <img src="favicon.svg?v=3" width="72" height="72" alt="" style="margin-bottom:10px">
+   <img src="favicon.svg?v=3" width="80" height="80" alt="">
    <h1>Video hierher ziehen</h1>
-   <p>oder eine Datei auswählen. Am besten funktionieren MP4 (H.264) und WebM.</p>
+   <p>oder eine Datei auswählen.<br>Am besten funktionieren MP4 (H.264) und WebM.</p>
    <button class="primary" id="btnPick">Video auswählen</button>
-   <div class="local-note" title="Die Bearbeitung läuft auf deinem Gerät. Die Seite selbst kommt aus dem Internet, deine Dateien werden aber nicht übertragen."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.7-3.1 8-7.5 9.5-4.4-1.5-7.5-4.8-7.5-9.5V6z"/><path d="M8.8 12l2.3 2.3 4.2-4.4"/></svg><span>Dein Video bleibt bei dir.<br>Nichts wird in die Cloud geladen.</span></div>
+   <div class="local-note" title="Die Bearbeitung läuft auf deinem Gerät. Die Seite selbst kommt aus dem Internet, deine Dateien werden aber nicht übertragen."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.7-3.1 8-7.5 9.5-4.4-1.5-7.5-4.8-7.5-9.5V6z"/><path d="M8.8 12l2.3 2.3 4.2-4.4"/></svg><span>Dein Video bleibt bei dir – nichts wird in die Cloud geladen.</span></div>
    <input type="file" id="file" accept="video/*,.mp4,.webm,.mov,.m4v" hidden>
   </div>
  </div>
