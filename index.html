@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GIF Editor</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
+<link rel="apple-touch-icon" href="icon-192.png?v=3">
 <style>
 /* App-eigenes CSS – design-system.css wird danach geladen und hat bei gemeinsamen Elementen das letzte Wort */
 #app{height:100vh;overflow:auto;display:flex;flex-direction:column;align-items:center}
@@ -77,6 +78,7 @@ svg.f{fill:currentColor;stroke:none}
 
  <div class="wrap" id="start">
   <div id="drop">
+   <img src="favicon.svg?v=3" width="72" height="72" alt="" style="margin-bottom:10px">
    <h1>Video hierher ziehen</h1>
    <p>oder eine Datei auswählen. Alles läuft in deinem Browser – dein Video wird nirgendwohin hochgeladen. Am besten funktionieren MP4 (H.264) und WebM.</p>
    <button class="primary" id="btnPick">Video auswählen</button>
