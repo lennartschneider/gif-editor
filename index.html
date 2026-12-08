@@ -18,16 +18,18 @@
 #hd.home{display:none}
 #start{align-items:center;justify-content:center;flex:0 0 auto;padding:32px 16px;margin-top:auto}
 /* Startseite im Stil des Podcast-Editors: Icon, Titel, Erklärung, Knopf, Hinweis, Formate */
-#welcome{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;color:var(--dim);border:1.5px dashed #3a3a40;border-radius:20px;padding:36px 40px 30px;max-width:100%;transition:background .12s,border-color .12s}
+#welcome{display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center;color:var(--dim);border:1.5px dashed #3a3a40;border-radius:20px;padding:56px 64px 48px;max-width:100%;transition:background .12s,border-color .12s}
 body.drag #welcome{border-color:var(--ds-accent);background:var(--ds-panel2)}
-.dropcap{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:2px;font-size:15px;font-weight:600;color:var(--ds-text-soft);text-align:center}
+.dropcap{display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:8px;font-size:15px;font-weight:600;color:var(--ds-text-soft);text-align:center}
 .dropcap svg{width:22px;height:30px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#welcome h1{margin:2px 0 0}
-#welcome .tag{font-size:14px;color:#9a9aa2;max-width:420px;margin-top:-4px;line-height:1.5}
-#welcome .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
-#welcome button{font-size:14px;padding:9px 20px;display:flex;align-items:center;gap:8px}
-#welcome .fmts{margin-top:10px;font-size:12px}
-#welcome .fmts div{display:flex;flex-direction:column;align-items:center;gap:2px}
+#welcome h1{margin:6px 0 0}
+#welcome .tag{font-size:14px;color:#9a9aa2;max-width:420px;line-height:1.85}
+#welcome .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+#welcome button{font-size:14px;padding:12px 26px;display:flex;align-items:center;gap:8px}
+#welcome .local-note{line-height:1.7}
+@media (max-width:560px){#welcome{padding:36px 22px 32px}}
+#welcome .fmts{margin-top:18px;font-size:12px}
+#welcome .fmts div{display:flex;flex-direction:column;align-items:center;gap:8px}
 #welcome .fmts b{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#5d5d65}
 #welcome .fmts span{color:#8b8b93;white-space:nowrap}
 #drop{position:fixed;inset:12px;display:none;align-items:center;justify-content:center;background:#0f0f10d9;border:2px dashed #3a3a40;border-radius:20px;z-index:70;font-size:18px;color:#cfcfd6;pointer-events:none}
