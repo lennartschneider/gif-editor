@@ -15,18 +15,22 @@
 #hd .t{font-weight:600;font-size:15px;color:var(--ds-text)}
 #hd .f{color:var(--ds-text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #hd .sp{flex:1}
-#hd.home{justify-content:center;padding:0 16px 22px}
-#hd.home .sp,#hd.home .f{display:none}
-#hd.home .t{font-size:30px;letter-spacing:-.01em}
-#start{align-items:center;justify-content:center;flex:0 0 auto;padding-top:0}
-#drop{flex:none;width:min(480px,100%);aspect-ratio:1;border:1.5px dashed var(--ds-line-strong);border-radius:var(--ds-r-card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;text-align:center;padding:32px;transition:background .12s,border-color .12s}
-#drop.over{background:var(--ds-panel2);border-color:var(--ds-accent)}
-#drop img{display:block;margin-bottom:28px}
-#drop h1{margin:0 0 10px;font-size:22px;line-height:1.3;font-weight:600}
-#drop p{margin:0 0 24px;color:var(--ds-text-muted);font-size:14px;line-height:1.6}
-#drop button.primary{height:40px;padding:0 24px;font-size:14px}
-#drop .local-note{margin-top:28px;gap:8px;white-space:nowrap}
-@media (max-width:440px){#drop{aspect-ratio:auto}#drop .local-note{white-space:normal}}
+#hd.home{display:none}
+#start{align-items:center;justify-content:center;flex:0 0 auto;padding:32px 16px;margin-top:auto}
+/* Startseite im Stil des Podcast-Editors: Icon, Titel, Erklärung, Knopf, Hinweis, Formate */
+#welcome{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;color:var(--dim)}
+#welcome h1{margin:2px 0 0}
+#welcome .tag{font-size:14px;color:#9a9aa2;max-width:420px;margin-top:-4px;line-height:1.5}
+#welcome .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+#welcome button{font-size:14px;padding:9px 20px;display:flex;align-items:center;gap:8px}
+#welcome .fmts{display:grid;grid-template-columns:repeat(3,auto);gap:4px 22px;margin-top:10px;font-size:12px;text-align:left}
+#welcome .fmts div{display:flex;flex-direction:column;gap:2px}
+#welcome .fmts b{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#5d5d65}
+#welcome .fmts span{color:#8b8b93;white-space:nowrap}
+#welcome .drophint{font-size:12px;color:#5d5d65;margin-top:-2px}
+@media (max-width:620px){#welcome .fmts{grid-template-columns:1fr;text-align:center}#welcome .fmts div{align-items:center}}
+#drop{position:fixed;inset:12px;display:none;align-items:center;justify-content:center;background:#0f0f10d9;border:2px dashed #3a3a40;border-radius:20px;z-index:70;font-size:18px;color:#cfcfd6;pointer-events:none}
+body.drag #drop{display:flex}
 #stage{background:#000;border-radius:var(--ds-r-card);height:min(44vh,420px);min-height:180px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
 #stage video,#stage img{max-width:100%;max-height:100%;display:block}
 #banner{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:10px;background:#000c;border-radius:var(--ds-r-pill);padding:4px 6px 4px 14px;color:var(--ds-text)}
@@ -81,15 +85,24 @@ svg.f{fill:currentColor;stroke:none}
  </header>
 
  <div class="wrap" id="start">
-  <div id="drop">
-   <img src="favicon.svg?v=3" width="80" height="80" alt="">
-   <h1>Video hierher ziehen</h1>
-   <p>oder eine Datei auswählen.<br>Am besten funktionieren MP4 (H.264) und WebM.</p>
-   <button class="primary" id="btnPick">Video auswählen</button>
-   <div class="local-note" title="Die Bearbeitung läuft auf deinem Gerät. Die Seite selbst kommt aus dem Internet, deine Dateien werden aber nicht übertragen."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.7-3.1 8-7.5 9.5-4.4-1.5-7.5-4.8-7.5-9.5V6z"/><path d="M8.8 12l2.3 2.3 4.2-4.4"/></svg><span>Dein Video bleibt bei dir – nichts wird in die Cloud geladen.</span></div>
+  <div id="welcome">
+   <img class="appicon" src="favicon.svg?v=3" width="72" height="72" alt="">
+   <h1>Video → GIF</h1>
+   <div class="tag">Mach aus einem Video ein GIF: Stellen auswählen, zusammenschneiden und speichern – direkt im Browser.</div>
+   <div class="row">
+    <button class="primary" id="btnPick"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 15v4h14v-4"/></svg>Video auswählen</button>
+   </div>
+   <div class="local-note" title="Die Bearbeitung läuft auf deinem Gerät. Die Seite selbst kommt aus dem Internet, deine Dateien werden aber nicht übertragen."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.7-3.1 8-7.5 9.5-4.4-1.5-7.5-4.8-7.5-9.5V6z"/><path d="M8.8 12l2.3 2.3 4.2-4.4"/></svg><span>Dein Video bleibt bei dir. Nichts wird in die Cloud geladen.</span></div>
+   <div class="fmts">
+    <div><b>Videos</b><span>MP4 · WebM · MOV</span></div>
+    <div><b>Schneiden</b><span>mehrere Abschnitte, frei sortierbar</span></div>
+    <div><b>Ergebnis</b><span>GIF mit Größenschätzung</span></div>
+   </div>
+   <div class="drophint">oder ein Video einfach hierher ziehen</div>
    <input type="file" id="file" accept="video/*,.mp4,.webm,.mov,.m4v" hidden>
   </div>
  </div>
+ <div id="drop">Video hier loslassen</div>
 
  <div class="wrap" id="ed" hidden>
   <div id="stage">
@@ -200,9 +213,9 @@ function openFile(f) {
 $('btnPick').onclick = () => $('file').click();
 $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); };
 $('btnOther').onclick = () => $('file').click();
-addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
-addEventListener('dragleave', e => { if (!e.relatedTarget) $('drop').classList.remove('over'); });
-addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) openFile(f); });
+addEventListener('dragover', e => { e.preventDefault(); if ([...e.dataTransfer.types].includes('Files')) document.body.classList.add('drag'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drag'); });
+addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drag'); const f = e.dataTransfer.files[0]; if (f) openFile(f); });
 
 /* ---------- Rückgängig ---------- */
 const snap = () => [segs.map(s => [...s]), active, seq.map(x => segs.indexOf(x))];
