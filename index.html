@@ -39,6 +39,7 @@ body.drag #welcome{border-color:var(--ds-accent);background:var(--ds-panel2)}
 .sample b{display:block;font-size:14px;font-weight:600;color:var(--ds-text);margin-bottom:2px}
 .sample span{color:var(--ds-text-dim);font-size:12px}
 .credit{max-width:440px;margin-top:12px;font-size:11px;line-height:1.5;color:var(--ds-text-dim);text-align:center}
+.note a{color:inherit;text-decoration:underline;text-underline-offset:2px}.note a:hover{color:var(--ds-text-soft)}
 .credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}.credit a:hover{color:var(--ds-text-soft)}
 #drop{position:fixed;inset:12px;display:none;align-items:center;justify-content:center;background:#0f0f10d9;border:2px dashed #3a3a40;border-radius:20px;z-index:70;font-size:18px;color:#cfcfd6;pointer-events:none}
 body.drag #drop{display:flex}
@@ -80,6 +81,9 @@ svg.f{fill:currentColor;stroke:none}
 .btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .btns button{height:34px;padding:0 18px;background:var(--ds-field);color:var(--ds-text)}
 .btns button:hover{background:var(--ds-hover-strong)}
+#btnOther:not([hidden]){display:flex;align-items:center;gap:6px;color:var(--ds-success)}
+#btnOther:hover:not(:disabled){color:var(--ds-success);filter:brightness(1.15)}
+#btnSave{display:flex;align-items:center;gap:8px}
 .btns button.primary{background:var(--ds-primary);color:var(--ds-primary-text)}
 .btns button.primary:hover{background:var(--ds-primary-hover)}
 .btns button:disabled{opacity:.35}
@@ -93,7 +97,7 @@ svg.f{fill:currentColor;stroke:none}
 <div id="app" class="home">
  <header id="hd" class="home">
   <span class="t"><img src="favicon.svg?v=4" width="22" height="22" alt="">Video → GIF</span><span class="f" id="fname"></span><span class="sp"></span>
-  <button id="btnOther" hidden title="Ein anderes Video öffnen. Deine bisherige Auswahl geht dabei verloren.">Anderes Video</button>
+  <button id="btnOther" hidden title="Ein anderes Video öffnen. Deine bisherige Auswahl geht dabei verloren."><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Anderes Video</button>
  </header>
 
  <div class="wrap" id="start">
@@ -168,11 +172,12 @@ svg.f{fill:currentColor;stroke:none}
   <div class="info"><span id="info"></span><span id="size"></span></div>
   <div class="bar" id="bar"><b id="barb"></b></div>
   <div class="btns">
-   <button class="primary" id="btnSave" title="Erzeugt das GIF und speichert es als Download (Ordner „Downloads“).">GIF speichern</button>
+   <button class="primary" id="btnSave" title="Erzeugt das GIF und speichert es als Download (Ordner „Downloads“)."><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 15v4h14v-4"/></svg>GIF speichern</button>
    <button id="btnPrev2" title="Erzeugt das GIF und zeigt es hier an, ohne zu speichern – so prüfst du das Ergebnis.">▸ Vorschau (GIF)</button>
    <button id="btnCancel" hidden>Abbrechen</button>
   </div>
   <div class="note">Läuft komplett lokal im Browser. Dein Video verlässt den Rechner nicht. Strg+Z macht Änderungen an den Abschnitten rückgängig.</div>
+  <div class="note" id="sampleCredit" hidden>Beispielvideo „Drone Footage of People Climbing Ice Formation“ von Thomas Tapp · <a href="https://commons.wikimedia.org/wiki/File:Drone_Footage_of_People_Climbing_Ice_Formation.webm" target="_blank" rel="noopener">Wikimedia Commons</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.de" target="_blank" rel="noopener">CC0 1.0</a> (gemeinfrei), verkleinert und ohne Ton</div>
  </div>
 </div>
 <div id="toast"></div>
@@ -205,6 +210,7 @@ let gifUrl = null;
 /* ---------- Datei laden ---------- */
 const isVideo = f => f && (f.type.startsWith('video/') || /\.(mp4|m4v|mov|webm|ogv|mkv)$/i.test(f.name));
 function openFile(f, preset, order) {
+  $('sampleCredit').hidden = !preset;
   if (!isVideo(f)) { toast('Das ist keine Videodatei.'); return; }
   stopPlay(); closeGif();
   if (url) URL.revokeObjectURL(url);
