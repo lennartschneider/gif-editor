@@ -58,7 +58,7 @@ body.drag:has(#ed[hidden]) #drop{display:none}      /* Startseite: der Rahmen se
 #tlwrap{position:relative}
 .rank-ed{position:absolute;top:2px;width:44px;height:22px;border-radius:11px;padding:0 4px;text-align:center;background:var(--ds-active);color:var(--ds-text);border:1px solid var(--ds-accent);-moz-appearance:textfield}
 .rank-ed::-webkit-inner-spin-button{display:none}
-#tl{width:100%;height:66px;display:block;touch-action:none;cursor:default}
+#tl{width:100%;height:72px;display:block;touch-action:none;cursor:default}
 .cols{display:flex;gap:40px;flex-wrap:wrap}
 .cols>div{flex:1;min-width:300px}
 .cols>div.r{flex:0 0 auto}
@@ -376,7 +376,7 @@ $('btnPlay').onclick = () => playing ? stopPlay() : startPlay();
 
 /* ---------- Zeitleiste ---------- */
 const tl = $('tl'), M = 14;
-let W = 0, H = 66, drag = null;
+let W = 0, H = 72, drag = null;
 function resizeTl() {
   const r = devicePixelRatio || 1; W = tl.clientWidth; tl.width = Math.round(W * r); tl.height = Math.round(H * r); drawTl();
 }
@@ -387,7 +387,7 @@ function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); c.fil
 function drawTl() {
   if (!dur || !W) return;
   const r = devicePixelRatio || 1, c = tl.getContext('2d'); c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, W, H);
-  const gy = 24, white = css('--ds-primary'), accent = css('--ds-accent'), muted = css('--ds-text-dim');
+  const gy = 30, white = css('--ds-primary'), accent = css('--ds-accent'), muted = css('--ds-text-dim');
   c.fillStyle = css('--ds-active'); rr(c, M, gy, W - 2 * M, 10, 5);
   c.font = `12px ${css('--ds-font')}`; c.textAlign = 'center';
   segs.forEach(([s, e], i) => {
@@ -395,7 +395,7 @@ function drawTl() {
     c.fillStyle = i === active ? accent : '#6b6b73'; c.fillRect(x0, gy, x1 - x0, 10);
     const lr = labelRect(i);
     if (lr) {
-      c.fillStyle = '#26262a'; rr(c, lr.x, lr.y, lr.w, lr.h, 8); c.fillStyle = '#fff'; c.fillText(String(rankOf(i) + 1), lr.x + lr.w / 2, lr.y + 12);
+      c.fillStyle = i === active ? accent : '#26262a'; rr(c, lr.x, lr.y, lr.w, lr.h, 8); c.fillStyle = '#fff'; c.fillText(String(rankOf(i) + 1), lr.x + lr.w / 2, lr.y + 12);
       c.strokeStyle = '#b4b4ba'; c.lineWidth = 1.8; c.lineCap = 'round'; c.lineJoin = 'round';
       for (const a of arrowRects(i)) { const cx = a.x + a.w / 2, cy = a.y + a.h / 2; c.beginPath(); c.moveTo(cx - 2.5 * a.d, cy - 4); c.lineTo(cx + 2.5 * a.d, cy); c.lineTo(cx - 2.5 * a.d, cy + 4); c.stroke(); }
     }
@@ -415,7 +415,7 @@ function labelRect(i) {
   const w = Math.min(26, x1 - x0); return { x: (x0 + x1) / 2 - w / 2, y: 2, w, h: 16 };
 }
 function arrowRects(i) {
-  const lr = labelRect(i); if (!lr || i !== active || xOf(segs[i][1]) - xOf(segs[i][0]) < 70) return [];
+  const lr = labelRect(i); if (!lr || i !== active) return [];
   const r = rankOf(i), out = [];
   if (r > 0) out.push({ d: -1, x: lr.x - 18, y: lr.y, w: 16, h: lr.h });
   if (r < seq.length - 1) out.push({ d: 1, x: lr.x + lr.w + 2, y: lr.y, w: 16, h: lr.h });
