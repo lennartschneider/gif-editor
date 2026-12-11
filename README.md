@@ -19,4 +19,6 @@ Reine Webseite (HTML/JS), GIFs werden mit [gifenc](https://github.com/mattdesl/g
 
 Lokal starten: Ordner in einem beliebigen Webserver öffnen, z. B. `python -m http.server` und <http://localhost:8000>.
 
+Beispielvideo (`beispiel/`): „Drone Footage of People Climbing Ice Formation“ von Thomas Tapp, [CC0](https://creativecommons.org/publicdomain/zero/1.0/) – [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Drone_Footage_of_People_Climbing_Ice_Formation.webm); verkleinert, ohne Ton.
+
 Lizenz: MIT

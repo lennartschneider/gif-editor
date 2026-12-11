@@ -33,6 +33,11 @@ body.drag #welcome{border-color:var(--ds-accent);background:var(--ds-panel2)}
 #welcome .fmts div{display:flex;flex-direction:column;align-items:center;gap:4px}
 #welcome .fmts b{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#5d5d65}
 #welcome .fmts span{color:#8b8b93;white-space:nowrap}
+.sample{display:flex;align-items:center;gap:14px;margin-top:20px;padding:10px 18px 10px 10px;border:1px solid var(--ds-line,#37373c);border-radius:14px;background:none;color:var(--ds-text-soft);font:inherit;font-size:13px;text-align:left;cursor:pointer;transition:background .12s,border-color .12s}
+.sample:hover{background:var(--ds-panel2);border-color:#55555c}
+.sample video{width:96px;height:54px;object-fit:cover;border-radius:8px;display:block;background:#000;flex:none}
+.sample b{display:block;font-size:14px;font-weight:600;color:var(--ds-text);margin-bottom:2px}
+.sample span{color:var(--ds-text-dim);font-size:12px}
 #drop{position:fixed;inset:12px;display:none;align-items:center;justify-content:center;background:#0f0f10d9;border:2px dashed #3a3a40;border-radius:20px;z-index:70;font-size:18px;color:#cfcfd6;pointer-events:none}
 body.drag #drop{display:flex}
 body.drag:has(#ed[hidden]) #drop{display:none}      /* Startseite: der Rahmen selbst leuchtet */
@@ -102,6 +107,7 @@ svg.f{fill:currentColor;stroke:none}
    <div class="fmts"><div><b>Formate</b><span>MP4 · WebM · MOV</span></div></div>
    <input type="file" id="file" accept="video/*,.mp4,.webm,.mov,.m4v" hidden>
   </div>
+  <button class="sample" id="btnSample" title="Lädt ein kurzes Beispielvideo (4 MB) und setzt drei Abschnitte. Video: Thomas Tapp, CC0, via Wikimedia Commons."><video src="beispiel/vorschau.mp4" muted loop autoplay playsinline preload="auto" aria-hidden="true"></video><div><b>Beispiel ausprobieren</b><span>Eisklettern in Norwegen · 1:50 · 3 Abschnitte</span></div></button>
  </div>
  <div id="drop">Video hier loslassen</div>
 
@@ -195,7 +201,7 @@ let gifUrl = null;
 
 /* ---------- Datei laden ---------- */
 const isVideo = f => f && (f.type.startsWith('video/') || /\.(mp4|m4v|mov|webm|ogv|mkv)$/i.test(f.name));
-function openFile(f) {
+function openFile(f, preset) {
   if (!isVideo(f)) { toast('Das ist keine Videodatei.'); return; }
   stopPlay(); closeGif();
   if (url) URL.revokeObjectURL(url);
@@ -203,10 +209,12 @@ function openFile(f) {
   vid.onloadedmetadata = () => {
     dur = vid.duration; vw = vid.videoWidth; vh = vid.videoHeight;
     if (!isFinite(dur) || !dur || !vw) { toast('Dieses Video kann der Browser nicht lesen. Versuche MP4 (H.264) oder WebM.'); return; }
-    segs = [[0, dur]]; seq = [segs[0]]; active = 0; pos = 0; undo = []; redo = []; undoKey = null;
+    segs = preset ? preset.filter(p => p[0] < dur).map(p => [p[0], Math.min(p[1], dur)]) : [[0, dur]];
+    if (!segs.length) segs = [[0, dur]];
+    seq = [...segs]; active = 0; pos = segs[0][0]; undo = []; redo = []; undoKey = null;
     $('start').hidden = true; $('hd').classList.remove('home'); $('app').classList.remove('home'); $('ed').hidden = false; $('btnOther').hidden = false; $('fname').textContent = f.name;
     $('btnPlay').innerHTML = ICON_PLAY + ' Abspielen';
-    vid.currentTime = 0; resizeTl(); sync(); cv = null; ev = null;
+    vid.currentTime = pos; resizeTl(); sync(); cv = null; ev = null;
   };
   vid.onerror = () => toast('Dieses Video kann der Browser nicht lesen. Versuche MP4 (H.264) oder WebM.');
   vid.src = url;
@@ -214,6 +222,14 @@ function openFile(f) {
 $('btnPick').onclick = () => $('file').click();
 $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); };
 $('btnOther').onclick = () => $('file').click();
+$('btnSample').onclick = async () => {
+  const b = $('btnSample'); b.disabled = true;
+  try {
+    const r = await fetch('beispiel/eisklettern.mp4'); if (!r.ok) throw 0;
+    openFile(new File([await r.blob()], 'Eisklettern.mp4', { type: 'video/mp4' }), [[3, 7], [28, 32], [101, 105]]);
+  } catch (e) { toast('Das Beispielvideo konnte nicht geladen werden.'); }
+  b.disabled = false;
+};
 addEventListener('dragover', e => { e.preventDefault(); if ([...e.dataTransfer.types].includes('Files')) document.body.classList.add('drag'); });
 addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drag'); });
 addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drag'); const f = e.dataTransfer.files[0]; if (f) openFile(f); });
