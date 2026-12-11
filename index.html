@@ -14,7 +14,7 @@
 .wrap{width:100%;max-width:980px;padding:0 16px 20px;display:flex;flex-direction:column;gap:12px;flex:0 0 auto}
 #hd{margin-top:auto}.wrap{margin-bottom:auto}
 #hd{width:100%;max-width:980px;padding:14px 16px 4px;display:flex;align-items:center;gap:12px}
-#hd .t{font-weight:600;font-size:15px;color:var(--ds-text)}
+#hd .t{display:flex;align-items:center;gap:9px;font-weight:600;font-size:15px;color:var(--ds-text)}
 #hd .f{color:var(--ds-text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #hd .sp{flex:1}
 #hd.home{display:none}
@@ -92,7 +92,7 @@ svg.f{fill:currentColor;stroke:none}
 <body>
 <div id="app" class="home">
  <header id="hd" class="home">
-  <span class="t">Video → GIF</span><span class="f" id="fname"></span><span class="sp"></span>
+  <span class="t"><img src="favicon.svg?v=4" width="22" height="22" alt="">Video → GIF</span><span class="f" id="fname"></span><span class="sp"></span>
   <button id="btnOther" hidden title="Ein anderes Video öffnen. Deine bisherige Auswahl geht dabei verloren.">Anderes Video</button>
  </header>
 
@@ -204,7 +204,7 @@ let gifUrl = null;
 
 /* ---------- Datei laden ---------- */
 const isVideo = f => f && (f.type.startsWith('video/') || /\.(mp4|m4v|mov|webm|ogv|mkv)$/i.test(f.name));
-function openFile(f, preset) {
+function openFile(f, preset, order) {
   if (!isVideo(f)) { toast('Das ist keine Videodatei.'); return; }
   stopPlay(); closeGif();
   if (url) URL.revokeObjectURL(url);
@@ -214,7 +214,7 @@ function openFile(f, preset) {
     if (!isFinite(dur) || !dur || !vw) { toast('Dieses Video kann der Browser nicht lesen. Versuche MP4 (H.264) oder WebM.'); return; }
     segs = preset ? preset.filter(p => p[0] < dur).map(p => [p[0], Math.min(p[1], dur)]) : [[0, dur]];
     if (!segs.length) segs = [[0, dur]];
-    seq = [...segs]; active = 0; pos = segs[0][0]; undo = []; redo = []; undoKey = null;
+    seq = order && order.length === segs.length ? order.map(i => segs[i]) : [...segs]; active = 0; pos = segs[0][0]; undo = []; redo = []; undoKey = null;
     $('start').hidden = true; $('hd').classList.remove('home'); $('app').classList.remove('home'); $('ed').hidden = false; $('btnOther').hidden = false; $('fname').textContent = f.name;
     $('btnPlay').innerHTML = ICON_PLAY + ' Abspielen';
     vid.currentTime = pos; resizeTl(); sync(); cv = null; ev = null;
@@ -229,7 +229,7 @@ $('btnSample').onclick = async () => {
   const b = $('btnSample'); b.disabled = true;
   try {
     const r = await fetch('beispiel/eisklettern.mp4'); if (!r.ok) throw 0;
-    openFile(new File([await r.blob()], 'Eisklettern.mp4', { type: 'video/mp4' }), [[3, 7], [28, 32], [101, 105]]);
+    openFile(new File([await r.blob()], 'Eisklettern.mp4', { type: 'video/mp4' }), [[3, 7], [28, 32], [101, 105]], [0, 2, 1]);
   } catch (e) { toast('Das Beispielvideo konnte nicht geladen werden.'); }
   b.disabled = false;
 };
